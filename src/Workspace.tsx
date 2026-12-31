@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Diagram } from "./Diagram";
-import { Editor } from "./Editor";
+import Link from "next/link";
 import { simulate, type Model, type Position, type Row } from "./model";
 import type { ModelFiles, ModelRepository } from "./ports";
 
@@ -43,7 +43,6 @@ export function Workspace({ initialModel, repository, files }: Props) {
   const [selected, setSelected] = useState(initialModel.entities[0].name);
   const [loading, setLoading] = useState(true);
   const writes = useRef(Promise.resolve());
-  const [editing, setEditing] = useState<"new" | "edit" | null>(null);
   const [animate, setAnimate] = useState(false);
   const [warning, setWarning] = useState("");
   const steps = useRef<HTMLOListElement>(null);
@@ -120,8 +119,8 @@ export function Workspace({ initialModel, repository, files }: Props) {
       <div className="brand"><span className="logo" aria-hidden="true">◇</span> Entrelace</div>
       <div className="header-actions">
         <button id="export" title="Baixar o modelo atual em formato JSON" onClick={() => files.download(model)}>Exportar modelo</button>
-        <button id="edit" onClick={() => setEditing("edit")}>Editar modelo</button>
-        <button className="primary" id="new-model" onClick={() => setEditing("new")}>Novo diagrama</button>
+        <Link className="action" id="edit" href="/editar">Editar modelo</Link>
+        <Link className="action primary" id="new-model" href="/novo">Novo diagrama</Link>
       </div>
     </header>
     <main>
@@ -162,12 +161,5 @@ export function Workspace({ initialModel, repository, files }: Props) {
       </div>
       <Records model={model} selected={selected} rows={data.get(selected)!} />
     </main>
-    {editing && <Editor files={files} initial={editing === "new" ? null : model} onCancel={() => setEditing(null)}
-      onApply={next => {
-        save(next);
-        setSelected(next.entities[0].name);
-        setCursor(0);
-        setEditing(null);
-      }} />}
   </>;
 }

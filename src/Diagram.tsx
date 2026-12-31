@@ -3,14 +3,15 @@ import type { Data, Model, Result, Position } from "./model";
 import { routeLink, type Box } from "./routing";
 
 type Props = {
+  preview?: boolean;
   model: Model;
   data: Data;
   last?: Result;
   animate: boolean;
   selected: string;
   onSelect: (name: string) => void;
-  onMove: (name: string, position: Position) => void;
-  onReset: () => void;
+  onMove?: (name: string, position: Position) => void;
+  onReset?: () => void;
 };
 type Card = { node: HTMLButtonElement; ports: Map<string, HTMLElement>; tier: number };
 
@@ -25,17 +26,17 @@ export function Diagram(props: Props) {
   const board = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const focusedCard = useRef<number>(-1);
-  const { model, data, last, animate, selected, onSelect, onMove } = props;
+  const { model, data, last, animate, selected, onSelect, onMove, preview } = props;
   useLayoutEffect(() => {
     const container = board.current!;
-    drawDiagram(container, {model, data, last, animate, selected, onSelect, onMove});
+    drawDiagram(container, {model, data, last, animate, selected, onSelect, onMove, preview});
     const cards = Array.from(container.querySelectorAll("button"));
     cards[focusedCard.current]?.focus({ preventScroll: true });
     return () => {
       focusedCard.current = cards.findIndex(card => card === document.activeElement);
       container.replaceChildren();
     };
-  }, [model, data, last, animate, selected, onSelect, onMove]);
+  }, [model, data, last, animate, selected, onSelect, onMove, preview]);
 
   function pan(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || (event.target as Element).closest(".node")) return;
@@ -57,12 +58,16 @@ export function Diagram(props: Props) {
     }, { once: true });
   }
 
+  if (preview) return <div className="viewport preview" ref={viewport} onPointerDown={pan}>
+    <div id="diagram" ref={board} />
+  </div>;
+
   return <section className="panel">
     <div className="panel-head">
       <div><h2>Diagrama de entidades</h2><p>Arraste as entidades para reorganizar. Arraste o fundo para navegar.</p></div>
       <button id="reset-layout" type="button" onClick={() => {
         viewport.current?.scrollTo(0, 0);
-        props.onReset();
+        props.onReset?.();
       }}>Reorganizar</button>
     </div>
     <div className="viewport" ref={viewport} onPointerDown={pan}><div id="diagram" ref={board} /></div>
@@ -73,19 +78,20 @@ export function Diagram(props: Props) {
   </section>;
 }
 
-function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, onSelect, onMove}: Omit<Props, "onReset">) {
+function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, onSelect, onMove, preview}: Omit<Props, "onReset">) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.id = "links";
   svg.setAttribute("aria-hidden", "true");
   board.append(svg);
-  const columns = Math.min(3, model.entities.length);
+  const columns = Math.min(preview ? 2 : 3, model.entities.length);
   const layout = model.entities.map((_, index) => index);
   const width = columns * 224 + 28;
   const nodes = new Map<string, Card>();
   model.entities.forEach((entity, index) => {
     const node = make("button", undefined, "node");
     node.type = "button";
-    node.title = "Clique para ver registros. Arraste ou use Alt + setas para mover.";
+    node.title = preview ? "Clique para editar. Arraste ou use Alt + setas para mover." :
+      "Clique para ver registros. Arraste ou use Alt + setas para mover.";
     node.setAttribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight");
     node.setAttribute("aria-pressed", String(selected === entity.name));
     const affected = last?.entity === entity.name;
@@ -94,14 +100,17 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
       if (animate) node.classList.add("step-motion");
     }
 
-    const heading = make("span", `${entity.name} · ${data.get(entity.name)!.length}`, "node-name");
+    const heading = make("span", preview ? entity.name : `${entity.name} · ${data.get(entity.name)!.length}`, "node-name");
     if (affected) heading.append(make("span", last.error ? "Bloqueada" : "Inserido", "node-status"));
     node.append(heading);
     const ports = new Map<string, HTMLElement>();
     for (const field of [{ name: "id", ref: undefined }, ...entity.fields]) {
       const line = make("span", field.name, "field");
       if (affected && field.name === last.errorField) line.classList.add("field-error");
-      if (field.name === "id" || field.ref) line.append(make("span", field.name === "id" ? "PK" : "FK", "key"));
+      if (field.name === "id" || field.ref) {
+        const label = field.name === "id" ? "PK" : preview ? "FK → " + field.ref : "FK";
+        line.append(make("span", preview ? "(" + label + ")" : label, "key"));
+      }
       node.append(line);
       ports.set(field.name, line);
     }
@@ -110,11 +119,14 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
     board.append(node);
     nodes.set(entity.name, { node, ports, tier: Math.floor(slot / columns) });
   });
-  let top = 32;
+  const previewHeight = board.parentElement!.clientHeight;
+  let top = preview ? Math.max(32, (previewHeight - Math.ceil(nodes.size / 2) * 275) / 2) : 32;
   for (let tier = 0; tier <= Math.floor(Math.max(...layout) / columns); tier++) {
     const items = [...nodes.values()].filter(item => item.tier === tier);
-    for (const item of items) item.node.style.top = `${top}px`;
-    top += Math.max(0, ...items.map(item => item.node.offsetHeight)) + 76;
+    items.forEach((item, index) => {
+      item.node.style.top = `${top + (preview ? index * 108 : 0)}px`;
+    });
+    top = Math.max(...items.map(item => item.node.offsetTop + item.node.offsetHeight)) + (preview ? 56 : 76);
   }
   function fitBoard() {
     const items = [...nodes.values()];
@@ -141,12 +153,22 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
         const targetPort = endpoint(to, boxes.get(field.ref!)!, "id");
         const points = routeLink(obstacles, sourcePort, targetPort) ?? routeLink(obstacles, sourcePort, targetPort, 2);
         if (!points) continue;
-        const path = document.createElementNS(svg.namespaceURI, "path");
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         path.setAttribute("d", "M " + points.map(point => point.join(" ")).join(" L "));
         const state = last?.entity !== entity.name ? "" :
           last.error ? (last.errorField === field.name ? " edge-error" : "") : " active";
         path.setAttribute("class", `edge${state}`);
         svg.append(path);
+        if (preview) {
+          const middle = path.getPointAtLength(path.getTotalLength() / 2);
+          const badge = document.createElementNS(svg.namespaceURI, "text");
+          badge.setAttribute("x", String(middle.x));
+          badge.setAttribute("y", String(middle.y));
+          badge.setAttribute("text-anchor", "middle");
+          badge.setAttribute("dominant-baseline", "central");
+          badge.textContent = field.unique ? "1:1" : "1:N";
+          svg.append(badge);
+        }
         if (state && motion) {
           const trace = path.cloneNode() as SVGPathElement;
           trace.setAttribute("pathLength", "100");
@@ -176,10 +198,15 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
       node.style.left = `${Math.max(12, Math.round(x))}px`;
       node.style.top = `${Math.max(12, Math.round(y))}px`;
     };
+    if (entity.position) moveTo(entity.position.x, entity.position.y);
+    if (!onMove) {
+      node.title = "Use o editor visual para mover esta entidade.";
+      node.style.cursor = "default";
+      continue;
+    }
     const remember = () => {
       onMove(entity.name, { x: node.offsetLeft, y: node.offsetTop });
     };
-    if (entity.position) moveTo(entity.position.x, entity.position.y);
     node.addEventListener("pointerdown", event => {
       if (event.button !== 0) return;
       suppressClick = false;

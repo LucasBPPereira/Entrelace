@@ -22,7 +22,7 @@ function jsonFoldRanges(text: string) {
   return ranges.sort((a, b) => a.start - b.start);
 }
 
-export function createJsonEditor(input: HTMLTextAreaElement, highlight: HTMLElement, gutter: HTMLElement) {
+export function createJsonEditor(input: HTMLTextAreaElement, highlight: HTMLElement, gutter: HTMLElement, onChange: (text: string) => void) {
   const placeholder = " … ";
   const folded = new Set<number>();
   let text = "";
@@ -157,6 +157,7 @@ export function createJsonEditor(input: HTMLTextAreaElement, highlight: HTMLElem
     for (const position of nextFolds) folded.add(position);
     text = text.slice(0, first) + insertion + text.slice(last);
     render();
+    onChange(text);
   };
 
   return {

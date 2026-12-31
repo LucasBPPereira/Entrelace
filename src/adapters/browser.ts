@@ -1,5 +1,14 @@
 import { validate } from "../model";
-import type { ModelFiles, ModelRepository } from "../ports";
+import type { DraftStore, ModelFiles, ModelRepository } from "../ports";
+
+export function sessionDraft(mode: "novo" | "editar"): DraftStore {
+  const key = "entrelace-draft-" + mode;
+  return {
+    read: () => sessionStorage.getItem(key),
+    write: text => sessionStorage.setItem(key, text),
+    clear: () => sessionStorage.removeItem(key),
+  };
+}
 
 const storageKey = "entrelace-model-v1";
 
