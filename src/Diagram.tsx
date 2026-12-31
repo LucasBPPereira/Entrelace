@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import type { Data, Model, Result, Position } from "./model";
+import { fieldTypeLabels, type Data, type Field, type Model, type Result, type Position } from "./model";
 import { routeLink, type Box } from "./routing";
 
 type Props = {
@@ -104,13 +104,15 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
     if (affected) heading.append(make("span", last.error ? "Bloqueada" : "Inserido", "node-status"));
     node.append(heading);
     const ports = new Map<string, HTMLElement>();
-    for (const field of [{ name: "id", ref: undefined }, ...entity.fields]) {
+    const fields: Field[] = [{ name: "id" }, ...entity.fields];
+    for (const field of fields) {
       const line = make("span", field.name, "field");
       if (affected && field.name === last.errorField) line.classList.add("field-error");
       if (field.name === "id" || field.ref) {
         const label = field.name === "id" ? "PK" : preview ? "FK → " + field.ref : "FK";
         line.append(make("span", preview ? "(" + label + ")" : label, "key"));
       }
+      if (preview && field.type) line.append(make("span", fieldTypeLabels[field.type], "key"));
       node.append(line);
       ports.set(field.name, line);
     }

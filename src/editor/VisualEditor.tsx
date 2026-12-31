@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Model } from "../model";
+import { fieldTypeLabels, type FieldType, type Model } from "../model";
 import { Icon } from "./Icon";
 import { Steps } from "./Steps";
 
@@ -142,15 +142,24 @@ export function VisualEditor({ model, update, error }: Props) {
           </div>}
         </div>
         <div className="field-grid field-head">
-          <span>Campo</span><span>Tipo / Referência</span><span>Obrigatório</span><span>Único</span><span>Ações</span>
+          <span>Campo</span><span>Tipo</span><span>Referência</span><span title="Obrigatório">Obrig.</span><span>Único</span><span>Ações</span>
         </div>
         <div className="field-grid primary-field">
-          <span><Icon name="key" /> id</span><span>PK · Automático</span>
+          <span><Icon name="key" /> id</span><span>Auto</span><span>PK</span>
           <input type="checkbox" checked disabled aria-label="ID obrigatório" />
           <input type="checkbox" checked disabled aria-label="ID único" /><Icon name="lock" />
         </div>
         {entity.fields.map((field, i) => <div className="field-grid" key={i}>
           <NameInput label="Campo" name={field.name} commit={input => rename(input, index, i)} />
+          <select aria-label="Tipo de dado" value={field.type ?? ""} onChange={event => update(draft => {
+            const attribute = draft.entities[index].fields[i];
+            const type = event.target.value as FieldType | "";
+            if (type) attribute.type = type;
+            else delete attribute.type;
+          })}>
+            <option value="">Auto</option>
+            {Object.entries(fieldTypeLabels).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
+          </select>
           <select aria-label="Referência" value={field.ref ?? ""} onChange={event => update(draft => {
             const target = draft.entities[index].fields[i];
             if (event.target.value) target.ref = event.target.value;

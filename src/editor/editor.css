@@ -74,8 +74,8 @@
 .studio .entity-title input {flex:1;font-weight:600}
 .studio .field-grid select {text-overflow:ellipsis;font-size:.77rem}
 .studio option {background:var(--panel)}
-.studio .field-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) 22% 12% 11%;align-items:center;min-height:35px;background:#0e1625;border-top:1px solid var(--line);padding:3px 8px;font-size:.79rem}
-.field-grid > :nth-child(n+3) {justify-self:center}
+.studio .field-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 12% 12% 12%;align-items:center;min-height:35px;background:#0e1625;border-top:1px solid var(--line);padding:3px 8px;font-size:.79rem}
+.field-grid > :nth-child(n+4) {justify-self:center}
 .studio .field-head {font-size:.71rem;color:#bccbdd;background:#223045;min-height:29px}
 .studio .primary-field {color:var(--muted)}
 .primary-field span:first-child {display:flex;align-items:center;gap:5px;color:var(--text)}

@@ -1,6 +1,13 @@
 export type Value = string | number | boolean | null;
 export type Row = Record<string, Value>;
-export type Field = { name: string; ref?: string; required?: boolean; unique?: boolean };
+export const fieldTypeLabels = {
+  string: "Texto",
+  integer: "Inteiro",
+  number: "Número",
+  boolean: "Booleano",
+} as const;
+export type FieldType = keyof typeof fieldTypeLabels;
+export type Field = { name: string; type?: FieldType; ref?: string; required?: boolean; unique?: boolean };
 export type Position = { x: number; y: number };
 export type Entity = { name: string; fields: Field[]; uniqueTogether?: string[]; position?: Position };
 export type Step = { label: string; entity: string; values: Row };
@@ -13,6 +20,11 @@ const named = (value: unknown): value is string => typeof value === "string" && 
 export const scalar = (value: unknown): value is Value => value === null || ["string", "number", "boolean"].includes(typeof value);
 const validId = (value: unknown) => named(value) || Number.isSafeInteger(value);
 const empty = (value: unknown) => value == null || value === "";
+const matchesType = (value: Value, type: FieldType) => {
+  if (type === "integer") return Number.isSafeInteger(value);
+  if (type === "number") return Number.isFinite(value);
+  return typeof value === type;
+};
 
 export function validate(input: unknown): Model {
   const model = input as Model;
@@ -36,6 +48,9 @@ export function validate(input: unknown): Model {
           (Object.hasOwn(field, "ref") && !named(field.ref)) ||
           (["required", "unique"] as const).some(key => Object.hasOwn(field, key) && typeof field[key] !== "boolean")) {
         throw Error(`Campo inválido ou duplicado em ${entity.name}. O campo id já é incluído automaticamente.`);
+      }
+      if (field.type !== undefined && (typeof field.type !== "string" || !Object.hasOwn(fieldTypeLabels, field.type))) {
+        throw Error(`Tipo de dado inválido em ${entity.name}.${field.name}.`);
       }
       fields.add(field.name);
     }
@@ -81,6 +96,8 @@ export function simulate(model: Model, cursor: number) {
       const value = valueFor(field.name);
       if (empty(value)) {
         if (field.required) error = `O campo ${field.name} é obrigatório${field.ref ? ` (selecione um registro de ${field.ref})` : ""}.`;
+      } else if (field.type && !matchesType(value, field.type)) {
+        error = `O campo ${field.name} espera um valor do tipo ${fieldTypeLabels[field.type].toLowerCase()}.`;
       } else if (field.ref && !data.get(field.ref)!.some(row => row.id === value)) {
         error = `${field.name}: não existe um registro de ${field.ref} com id ${value}.`;
       } else if (field.unique && rows.some(row => row[field.name] === value)) {
