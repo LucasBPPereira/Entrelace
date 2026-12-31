@@ -111,13 +111,15 @@
 .studio .zoom-controls button:not(:nth-child(2)) {font-size:1.1rem;line-height:1}
 .studio .preview #diagram {min-height:100%;display:block}
 .studio .code-line .code-fold {padding:0}
-.studio .preview .node {width:max-content;min-width:116px;max-width:174px;display:block;text-align:left;padding:0;background:#0e1625;border-color:#3c4c63}
+.studio .preview .node {width:max-content;min-width:116px;max-width:none;display:block;text-align:left;padding:0;background:#0e1625;border-color:#3c4c63}
+.preview .node-name,.preview .field,.preview .field .key {white-space:nowrap;overflow-wrap:normal}
+.preview .field .key:last-child {margin-left:auto}
 .studio .preview .node[aria-pressed=true] {border-color:var(--green)}
 .preview .node-name {background:#192435;font-weight:650;padding:8px 11px}
 .preview .field {justify-content:flex-start;padding:6px 11px;color:#e2e8f0;font-size:.8rem}
 .preview .field.primary-key,.preview .field.primary-key .key {color:#ffd365}
 .preview .field.primary-key:before {content:"";height:13px;width:13px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 13a5 5 0 1 0-2-2l-8 8v3h4v-3h3v-3z' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat}
-.preview .key {color:var(--muted);white-space:normal;overflow-wrap:anywhere}
+.preview .key {color:var(--muted)}
 .preview #links text {fill:#c1cfe3;stroke:#101927;stroke-width:7px;stroke-linejoin:round;paint-order:stroke;font-size:12px}
 .empty-canvas {position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;padding:18px}
 .empty-canvas svg {margin:0 auto 4px;color:var(--green);width:32px;height:32px}

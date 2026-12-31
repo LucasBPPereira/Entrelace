@@ -253,6 +253,7 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
     }
   }
 
+  const placed: HTMLButtonElement[] = [];
   for (const entity of model.entities) {
     const { node } = nodes.get(entity.name)!;
     let suppressClick = false;
@@ -265,6 +266,20 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
       node.style.top = `${Math.max(12, Math.round(y))}px`;
     };
     if (entity.position) moveTo(entity.position.x, entity.position.y);
+    if (preview) {
+      // Ao ampliar um cartão, preserve sua posição e libere espaço para os seguintes.
+      const margin = 24;
+      const overlaps = placed.some(other =>
+        node.offsetLeft < other.offsetLeft + other.offsetWidth + margin &&
+        node.offsetLeft + node.offsetWidth + margin > other.offsetLeft &&
+        node.offsetTop < other.offsetTop + other.offsetHeight + margin &&
+        node.offsetTop + node.offsetHeight + margin > other.offsetTop);
+      if (overlaps) {
+        const position = findVisiblePosition(board.parentElement!, [...placed, node], Number(board.style.zoom) || 1);
+        moveTo(position.x, position.y);
+      }
+      placed.push(node);
+    }
     if (!onMove) {
       node.title = "Use o editor visual para mover esta entidade.";
       node.style.cursor = "default";
