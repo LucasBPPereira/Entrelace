@@ -8,7 +8,7 @@
 <script src="app.js" defer></script>
 </head>
 <body>
-<header><div class="brand"><span class="logo" aria-hidden="true">◇</span> Entrelace</div><div class="header-actions"><button id="edit">Editar modelo</button><button class="primary" id="new-model">Novo diagrama</button></div></header>
+<header><div class="brand"><span class="logo" aria-hidden="true">◇</span> Entrelace</div><div class="header-actions"><button id="export" title="Baixar o modelo atual em formato JSON">Exportar modelo</button><button id="edit">Editar modelo</button><button class="primary" id="new-model">Novo diagrama</button></div></header>
 <main>
   <section class="intro"><p class="eyebrow">MODELO ATUAL</p><h1 id="title"></h1><p>Visualize as relações e acompanhe o que muda em cada etapa.</p></section>
   <div class="layout">
@@ -30,16 +30,24 @@
   <form id="model-form">
     <h2 id="editor-title">Editar modelo</h2>
     <p>Defina as entidades e as relações. Depois, adicione as inserções que deseja simular.</p>
-    <div class="editor-tools editor-tabs">
-      <button type="button" id="visual-tab" aria-pressed="true">Editor visual</button>
-      <button type="button" id="json-tab" aria-pressed="false">JSON</button>
+    <div class="editor-tools editor-tabs" role="tablist" aria-label="Modo de edição">
+      <button type="button" id="visual-tab" role="tab" aria-selected="true" aria-controls="visual-editor"><span class="tab-icon visual-icon" aria-hidden="true"></span>Editor visual</button>
+      <button type="button" id="json-tab" role="tab" aria-selected="false" aria-controls="json-editor" tabindex="-1"><span class="tab-icon json-icon" aria-hidden="true">{ }</span>JSON</button>
     </div>
-    <div id="visual-editor"></div>
-    <div id="json-editor" hidden>
+    <div id="visual-editor" role="tabpanel" aria-labelledby="visual-tab"></div>
+    <div id="json-editor" role="tabpanel" aria-labelledby="json-tab" hidden>
     <label for="source">Modelo e etapas (JSON)</label>
     <textarea id="source" rows="17" spellcheck="false"></textarea>
     </div>
-    <div class="editor-tools"><label>Importar JSON <input id="import" type="file" accept=".json,application/json"></label><button type="button" id="export">Baixar JSON</button><button type="button" id="example">Carregar exemplo</button></div>
+    <div class="editor-tools">
+      <label class="import-button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <path d="m21 11-9.2 9.2a5.7 5.7 0 0 1-8-8l9.2-9.2a3.8 3.8 0 0 1 5.4 5.4l-9.2 9.2a1.9 1.9 0 0 1-2.7-2.7l8.5-8.5"/>
+        </svg>
+        Anexar modelo (.json)
+        <input id="import" type="file" accept=".json,application/json">
+      </label>
+    </div>
     <p id="error" role="alert"></p>
     <div class="controls"><button type="button" id="cancel">Cancelar</button><button class="primary">Aplicar modelo</button></div>
   </form>

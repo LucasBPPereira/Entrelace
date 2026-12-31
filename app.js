@@ -663,8 +663,11 @@ function start() {
     mode = nextMode;
     visual.hidden = mode !== "visual";
     get("json-editor").hidden = mode !== "json";
-    get("visual-tab").setAttribute("aria-pressed", String(mode === "visual"));
-    get("json-tab").setAttribute("aria-pressed", String(mode === "json"));
+    for (const tabMode of ["visual", "json"]) {
+      const tab = get(`${tabMode}-tab`);
+      tab.setAttribute("aria-selected", String(tabMode === mode));
+      tab.tabIndex = tabMode === mode ? 0 : -1;
+    }
     if (mode === "visual") renderEditor();
     else source.value = JSON.stringify(draft, null, 2);
   }
@@ -693,27 +696,35 @@ function start() {
       setMode("visual");
     } catch (failure) { error.textContent = failure.message; }
   };
+  get("visual-tab").parentElement.addEventListener("keydown", event => {
+    const tabs = [get("visual-tab"), get("json-tab")];
+    const current = tabs.indexOf(event.target);
+    if (current === -1 || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const target = tabs[event.key === "Home" ? 0 : event.key === "End" ? 1 : 1 - current];
+    tabs[current].tabIndex = -1;
+    target.tabIndex = 0;
+    target.focus();
+  });
   const readDraft = () => validate(mode === "json" ? JSON.parse(source.value) : draft);
   get("cancel").onclick = () => editor.close();
-  get("example").onclick = () => showModel(example);
   get("import").onchange = async event => {
     const input = event.target;
+    const file = input.files[0];
     try {
-      if (input.files[0]) showModel(validate(JSON.parse(await input.files[0].text())));
+      if (!file) return;
+      if (!/\.json$/i.test(file.name)) throw Error("Anexe um arquivo com extensão .json.");
+      showModel(validate(JSON.parse(await file.text())));
     } catch (failure) { error.textContent = failure.message; }
     finally { input.value = ""; }
   };
   get("export").onclick = () => {
-    try {
-      const value = readDraft();
-      const url = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: "application/json" }));
-      const link = make("a");
-      link.href = url;
-      link.download = "modelo-entrelace.json";
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      error.textContent = "";
-    } catch (failure) { error.textContent = failure.message; }
+    const url = URL.createObjectURL(new Blob([JSON.stringify(model, null, 2)], { type: "application/json" }));
+    const link = make("a");
+    link.href = url;
+    link.download = "modelo-entrelace.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   get("model-form").onsubmit = event => {
     event.preventDefault();
