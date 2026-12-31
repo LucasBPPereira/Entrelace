@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Entrelace · Modelagem e simulação</title>
 <link rel="stylesheet" href="style.css">
+<script src="json-editor.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body>
@@ -37,7 +38,13 @@
     <div id="visual-editor" role="tabpanel" aria-labelledby="visual-tab"></div>
     <div id="json-editor" role="tabpanel" aria-labelledby="json-tab" hidden>
     <label for="source">Modelo e etapas (JSON)</label>
-    <textarea id="source" rows="17" spellcheck="false"></textarea>
+    <div class="code-editor">
+      <div class="code-gutter"><div id="code-lines"></div></div>
+      <div class="code-content">
+        <pre id="code-highlight" aria-hidden="true"></pre>
+        <textarea id="source" rows="17" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+      </div>
+    </div>
     </div>
     <div class="editor-tools">
       <label class="import-button">

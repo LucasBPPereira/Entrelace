@@ -454,7 +454,7 @@ function start() {
   get("reset").onclick = () => { cursor = 0; selected = model.entities[0].name; render(); };
 
   const editor = get("editor");
-  const source = get("source");
+  const source = createJsonEditor(get("source"), get("code-highlight"), get("code-lines"));
   const error = get("error");
   const visual = get("visual-editor");
   let draft;
