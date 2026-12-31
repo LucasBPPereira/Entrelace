@@ -15,5 +15,5 @@ export interface ModelRepository {
 
 export interface ModelFiles {
   read(file: { name: string; text(): Promise<string> }): Promise<Model>;
-  download(model: Model): void;
+  download(content: string, extension: "json" | "sql"): void;
 }

@@ -50,11 +50,11 @@ export const jsonFiles: ModelFiles = {
     if (!/\.json$/i.test(file.name)) throw Error("Anexe um arquivo com extensão .json.");
     return validate(JSON.parse(await file.text()));
   },
-  download(model) {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(model, null, 2)], { type: "application/json" }));
+  download(content, extension) {
+    const url = URL.createObjectURL(new Blob([content], { type: "application/" + extension }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "modelo-entrelace.json";
+    link.download = "modelo-entrelace." + extension;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   },

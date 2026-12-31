@@ -68,3 +68,23 @@ textarea{width:100%;background:var(--bg);color:var(--text);padding:10px;border:1
 #source::selection{background:#7098c855}
 .code-key{color:#a8d3ff}.code-string{color:#a8f0d0}.code-number{color:#ffc595}.code-literal{color:#e3baff}.code-bracket{color:#f1d28f}.code-folded{color:#b3c6e7;background:#253550}
 @media(forced-colors:active){#code-highlight{visibility:hidden}#source{color:CanvasText}}
+
+.export-dialog {
+  width: min(720px, 94vw);
+  max-height: 92dvh;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--text);
+}
+.export-dialog::backdrop {background: #050914b8}
+.export-heading, .export-actions, .export-dialog label {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.export-heading {justify-content:space-between}
+.export-dialog label {margin:16px 0}
+.export-dialog select {color:var(--text);background:var(--bg);padding:8px;border-radius:7px;border:1px solid var(--line)}
+.export-dialog textarea {height:40dvh;margin:12px 0;white-space:pre;overflow:auto}
+.export-dialog [role=alert] {color:#ffc098}
+.export-actions {justify-content:flex-end}
+.export-actions button {background:#174359;color:#bbf3ff;border-color:#287086}
+.export-actions .copied {color:#a8f0d0;background:#123126;border-color:#3bb991}

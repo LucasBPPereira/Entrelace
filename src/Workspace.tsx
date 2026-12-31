@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Diagram } from "./Diagram";
+import { ExportModel } from "./ExportModel";
 import Link from "next/link";
 import { simulate, type Model, type Position, type Row } from "./model";
 import type { ModelFiles, ModelRepository } from "./ports";
@@ -145,7 +146,7 @@ export function Workspace({ initialModel, repository, files }: Props) {
     <header>
       <div className="brand"><span className="logo" aria-hidden="true">◇</span> Entrelace</div>
       <div className="header-actions">
-        <button id="export" title="Baixar o modelo atual em formato JSON" onClick={() => files.download(model)}>Exportar modelo</button>
+        <ExportModel read={() => model} files={files} />
         <Link className="action" id="edit" href="/editar">Editar modelo</Link>
         <Link className="action primary" id="new-model" href="/novo">Novo diagrama</Link>
       </div>

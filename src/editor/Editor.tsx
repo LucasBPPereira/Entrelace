@@ -2,6 +2,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Diagram } from "../Diagram";
+import { ExportModel } from "../ExportModel";
 import { createJsonEditor } from "../json-editor";
 import { validate, type Data, type Model, type Position } from "../model";
 import type { DraftStore, ModelFiles, ModelRepository } from "../ports";
@@ -156,9 +157,7 @@ export function Editor({ modelId, fallback, store, repository, files }: Props) {
         <Link href="/">Modelos</Link><span>›</span><strong>{model.name || title}</strong>
       </div>
       <div className="header-actions">
-        <button id="export" disabled={!ready} onClick={() => {
-          try { files.download(readModel()); } catch (failure) { setError(message(failure)); }
-        }}>Exportar modelo</button>
+        <ExportModel disabled={!ready} read={readModel} files={files} />
         <Link className="action" href="/editar" aria-current={editing ? "page" : undefined}>Editar modelo</Link>
         <Link className="action primary" href="/novo" aria-current={!editing ? "page" : undefined}>Novo diagrama</Link>
       </div>
