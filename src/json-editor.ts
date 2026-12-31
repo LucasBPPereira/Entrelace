@@ -1,7 +1,8 @@
-﻿"use strict";
+type Fold = {start: number; end: number; line: number; lastLine: number};
+type Replacement = Fold & {visibleStart: number; visibleEnd: number};
 
-function jsonFoldRanges(text) {
-  const stack = [];
+function jsonFoldRanges(text: string) {
+  const stack: { offset: number; line: number; token: string }[] = [];
   const ranges = [];
   const tokens = /"(?:\\[\s\S]|[^"\\\r\n])*"?|[{}\[\]]|\n/g;
   let line = 0;
@@ -21,14 +22,14 @@ function jsonFoldRanges(text) {
   return ranges.sort((a, b) => a.start - b.start);
 }
 
-function createJsonEditor(input, highlight, gutter) {
+export function createJsonEditor(input: HTMLTextAreaElement, highlight: HTMLElement, gutter: HTMLElement) {
   const placeholder = " … ";
-  const folded = new Set();
+  const folded = new Set<number>();
   let text = "";
   let shown = "";
-  let replacements = [];
+  let replacements: Replacement[] = [];
 
-  function colorize(value) {
+  function colorize(value: string) {
     const fragment = document.createDocumentFragment();
     const tokens = /"(?:\\[\s\S]|[^"\\\r\n])*"?(?=\s*:)|"(?:\\[\s\S]|[^"\\\r\n])*"?|-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\b(?:true|false|null)\b|[{}\[\]]|…/g;
     let offset = 0;
@@ -55,7 +56,7 @@ function createJsonEditor(input, highlight, gutter) {
 
   function render() {
     const ranges = jsonFoldRanges(text);
-    const markers = new Map();
+    const markers = new Map<number, Fold>();
     replacements = [];
     shown = "";
     let offset = 0;
@@ -95,13 +96,13 @@ function createJsonEditor(input, highlight, gutter) {
           render();
           input.scrollTop = scrollTop;
           syncScroll();
-          gutter.querySelector(`[data-start="${range.start}"]`)?.focus({ preventScroll: true });
+          gutter.querySelector<HTMLButtonElement>(`[data-start="${range.start}"]`)?.focus({ preventScroll: true });
         };
-        button.dataset.start = range.start;
+        button.dataset.start = String(range.start);
         row.append(button);
       }
       const number = document.createElement("span");
-      number.textContent = sourceLine + 1;
+      number.textContent = String(sourceLine + 1);
       number.setAttribute("aria-hidden", "true");
       row.append(number);
       rows.append(row);
@@ -111,7 +112,7 @@ function createJsonEditor(input, highlight, gutter) {
     syncScroll();
   }
 
-  function originalOffset(position) {
+  function originalOffset(position: number) {
     let delta = 0;
     for (const range of replacements) {
       if (position < range.visibleEnd) break;
@@ -120,13 +121,13 @@ function createJsonEditor(input, highlight, gutter) {
     return position + delta;
   }
 
-  input.addEventListener("scroll", syncScroll);
-  input.addEventListener("copy", event => {
+  input.onscroll = syncScroll;
+  input.oncopy = event => {
     if (!replacements.length || input.selectionStart === input.selectionEnd) return;
-    event.clipboardData.setData("text/plain", text.slice(originalOffset(input.selectionStart), originalOffset(input.selectionEnd)));
+    event.clipboardData?.setData("text/plain", text.slice(originalOffset(input.selectionStart), originalOffset(input.selectionEnd)));
     event.preventDefault();
-  });
-  input.addEventListener("input", () => {
+  };
+  input.oninput = () => {
     const updated = input.value;
     let start = 0;
     while (start < shown.length && start < updated.length && shown[start] === updated[start]) start++;
@@ -156,11 +157,11 @@ function createJsonEditor(input, highlight, gutter) {
     for (const position of nextFolds) folded.add(position);
     text = text.slice(0, first) + insertion + text.slice(last);
     render();
-  });
+  };
 
   return {
     get value() { return text; },
-    set value(value) {
+    set value(value: string) {
       text = value;
       folded.clear();
       render();

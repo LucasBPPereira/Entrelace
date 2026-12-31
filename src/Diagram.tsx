@@ -1,0 +1,223 @@
+import { useLayoutEffect, useRef } from "react";
+import type { Data, Model, Result, Position } from "./model";
+import { routeLink, type Box } from "./routing";
+
+type Props = {
+  model: Model;
+  data: Data;
+  last?: Result;
+  animate: boolean;
+  selected: string;
+  onSelect: (name: string) => void;
+  onMove: (name: string, position: Position) => void;
+  onReset: () => void;
+};
+type Card = { node: HTMLButtonElement; ports: Map<string, HTMLElement>; tier: number };
+
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, text: string | undefined, className: string) {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  element.className = className;
+  return element;
+}
+
+export function Diagram(props: Props) {
+  const board = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const focusedCard = useRef<number>(-1);
+  const { model, data, last, animate, selected, onSelect, onMove } = props;
+  useLayoutEffect(() => {
+    const container = board.current!;
+    drawDiagram(container, {model, data, last, animate, selected, onSelect, onMove});
+    const cards = Array.from(container.querySelectorAll("button"));
+    cards[focusedCard.current]?.focus({ preventScroll: true });
+    return () => {
+      focusedCard.current = cards.findIndex(card => card === document.activeElement);
+      container.replaceChildren();
+    };
+  }, [model, data, last, animate, selected, onSelect, onMove]);
+
+  function pan(event: React.PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || (event.target as Element).closest(".node")) return;
+    const viewport = event.currentTarget;
+    const startX = event.clientX + viewport.scrollLeft;
+    const startY = event.clientY + viewport.scrollTop;
+    const pointer = event.pointerId;
+    viewport.setPointerCapture(pointer);
+    viewport.classList.add("panning");
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== pointer) return;
+      viewport.scrollLeft = startX - event.clientX;
+      viewport.scrollTop = startY - event.clientY;
+    };
+    viewport.addEventListener("pointermove", move);
+    viewport.addEventListener("lostpointercapture", () => {
+      viewport.removeEventListener("pointermove", move);
+      viewport.classList.remove("panning");
+    }, { once: true });
+  }
+
+  return <section className="panel">
+    <div className="panel-head">
+      <div><h2>Diagrama de entidades</h2><p>Arraste as entidades para reorganizar. Arraste o fundo para navegar.</p></div>
+      <button id="reset-layout" type="button" onClick={() => {
+        viewport.current?.scrollTo(0, 0);
+        props.onReset();
+      }}>Reorganizar</button>
+    </div>
+    <div className="viewport" ref={viewport} onPointerDown={pan}><div id="diagram" ref={board} /></div>
+    <div className="legend">
+      <span id="count">{model.entities.length} entidades</span>
+      <span>PK · Chave primária</span><span>FK · Chave estrangeira</span><span>1:N · Um para muitos</span>
+    </div>
+  </section>;
+}
+
+function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, onSelect, onMove}: Omit<Props, "onReset">) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.id = "links";
+  svg.setAttribute("aria-hidden", "true");
+  board.append(svg);
+  const columns = Math.min(3, model.entities.length);
+  const layout = model.entities.map((_, index) => index);
+  const width = columns * 224 + 28;
+  const nodes = new Map<string, Card>();
+  model.entities.forEach((entity, index) => {
+    const node = make("button", undefined, "node");
+    node.type = "button";
+    node.title = "Clique para ver registros. Arraste ou use Alt + setas para mover.";
+    node.setAttribute("aria-keyshortcuts", "Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight");
+    node.setAttribute("aria-pressed", String(selected === entity.name));
+    const affected = last?.entity === entity.name;
+    if (affected) {
+      node.classList.add(last.error ? "blocked" : "changed");
+      if (animate) node.classList.add("step-motion");
+    }
+
+    const heading = make("span", `${entity.name} · ${data.get(entity.name)!.length}`, "node-name");
+    if (affected) heading.append(make("span", last.error ? "Bloqueada" : "Inserido", "node-status"));
+    node.append(heading);
+    const ports = new Map<string, HTMLElement>();
+    for (const field of [{ name: "id", ref: undefined }, ...entity.fields]) {
+      const line = make("span", field.name, "field");
+      if (affected && field.name === last.errorField) line.classList.add("field-error");
+      if (field.name === "id" || field.ref) line.append(make("span", field.name === "id" ? "PK" : "FK", "key"));
+      node.append(line);
+      ports.set(field.name, line);
+    }
+    const slot = layout[index];
+    node.style.left = `${39 + slot % columns * 224}px`;
+    board.append(node);
+    nodes.set(entity.name, { node, ports, tier: Math.floor(slot / columns) });
+  });
+  let top = 32;
+  for (let tier = 0; tier <= Math.floor(Math.max(...layout) / columns); tier++) {
+    const items = [...nodes.values()].filter(item => item.tier === tier);
+    for (const item of items) item.node.style.top = `${top}px`;
+    top += Math.max(0, ...items.map(item => item.node.offsetHeight)) + 76;
+  }
+  function fitBoard() {
+    const items = [...nodes.values()];
+    board.style.width = `${Math.max(width, ...items.map(({node}) => node.offsetLeft + node.offsetWidth + 40))}px`;
+    board.style.height = `${Math.max(310, top - 35, ...items.map(({node}) => node.offsetTop + node.offsetHeight + 40))}px`;
+  }
+
+  function drawLinks(motion: boolean) {
+    svg.replaceChildren();
+    const boxes = new Map([...nodes].map(([name, {node}]) => [name, {
+      left: node.offsetLeft, right: node.offsetLeft + node.offsetWidth,
+      top: node.offsetTop, bottom: node.offsetTop + node.offsetHeight
+    }]));
+    const obstacles = [...boxes.values()];
+    for (const entity of model.entities) {
+      const from = nodes.get(entity.name)!;
+      for (const field of entity.fields.filter(item => item.ref)) {
+        const to = nodes.get(field.ref!)!;
+        const endpoint = (item: Card, box: Box, key: string) => {
+          const port = item.ports.get(key)!;
+          return { box, y: box.top + port.offsetTop + port.offsetHeight / 2 };
+        };
+        const sourcePort = endpoint(from, boxes.get(entity.name)!, field.name);
+        const targetPort = endpoint(to, boxes.get(field.ref!)!, "id");
+        const points = routeLink(obstacles, sourcePort, targetPort) ?? routeLink(obstacles, sourcePort, targetPort, 2);
+        if (!points) continue;
+        const path = document.createElementNS(svg.namespaceURI, "path");
+        path.setAttribute("d", "M " + points.map(point => point.join(" ")).join(" L "));
+        const state = last?.entity !== entity.name ? "" :
+          last.error ? (last.errorField === field.name ? " edge-error" : "") : " active";
+        path.setAttribute("class", `edge${state}`);
+        svg.append(path);
+        if (state && motion) {
+          const trace = path.cloneNode() as SVGPathElement;
+          trace.setAttribute("pathLength", "100");
+          trace.setAttribute("class", `edge${state} trace`);
+          svg.append(trace);
+        }
+        for (const [x, y] of [points[0], points.at(-1)!]) {
+          const dot = document.createElementNS(svg.namespaceURI, "circle");
+          dot.setAttribute("cx", String(x));
+          dot.setAttribute("cy", String(y));
+          dot.setAttribute("r", "3");
+          dot.setAttribute("fill", "#a8c5e7");
+          svg.append(dot);
+        }
+      }
+    }
+  }
+
+  for (const entity of model.entities) {
+    const { node } = nodes.get(entity.name)!;
+    let suppressClick = false;
+    node.onclick = event => {
+      if (!suppressClick || event.detail === 0) onSelect(entity.name);
+      suppressClick = false;
+    };
+    const moveTo = (x: number, y: number) => {
+      node.style.left = `${Math.max(12, Math.round(x))}px`;
+      node.style.top = `${Math.max(12, Math.round(y))}px`;
+    };
+    const remember = () => {
+      onMove(entity.name, { x: node.offsetLeft, y: node.offsetTop });
+    };
+    if (entity.position) moveTo(entity.position.x, entity.position.y);
+    node.addEventListener("pointerdown", event => {
+      if (event.button !== 0) return;
+      suppressClick = false;
+      const { pointerId, clientX, clientY } = event;
+      const startX = node.offsetLeft;
+      const startY = node.offsetTop;
+      let moved = false;
+      node.setPointerCapture(pointerId);
+      const move = (event: PointerEvent) => {
+        if (event.pointerId !== pointerId) return;
+        const dx = event.clientX - clientX;
+        const dy = event.clientY - clientY;
+        if (!moved && Math.hypot(dx, dy) < 5) return;
+        moved = suppressClick = true;
+        node.classList.add("dragging");
+        moveTo(startX + dx, startY + dy);
+        fitBoard();
+        drawLinks(false);
+      };
+      node.addEventListener("pointermove", move);
+      node.addEventListener("lostpointercapture", () => {
+        node.removeEventListener("pointermove", move);
+        node.classList.remove("dragging");
+        if (moved) remember();
+      }, { once: true });
+    });
+    node.addEventListener("keydown", event => {
+      const directions: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+      if (!event.altKey || !Object.hasOwn(directions, event.key)) return;
+      event.preventDefault();
+      const [x, y] = directions[event.key];
+      moveTo(node.offsetLeft + x * 16, node.offsetTop + y * 16);
+      fitBoard();
+      drawLinks(false);
+      node.scrollIntoView({ block: "nearest", inline: "nearest" });
+      remember();
+    });
+  }
+  fitBoard();
+  drawLinks(animate);
+}
