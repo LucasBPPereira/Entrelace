@@ -2,14 +2,16 @@ import { useLayoutEffect, useRef, useState, type ChangeEvent, type KeyboardEvent
 import { createJsonEditor } from "./json-editor";
 import { mountVisualEditor } from "./visual-editor";
 import { validate, type Model } from "./model";
+import type { ModelFiles } from "./ports";
 
 type Props = {
+  files: ModelFiles;
   initial: Model | null;
   onApply: (model: Model) => void;
   onCancel: () => void;
 };
 
-export function Editor({ initial, onApply, onCancel }: Props) {
+export function Editor({ initial, onApply, onCancel, files }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const visual = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -65,8 +67,7 @@ export function Editor({ initial, onApply, onCancel }: Props) {
     event.target.value = "";
     if (!file) return;
     try {
-      if (!/\.json$/i.test(file.name)) throw Error("Anexe um arquivo com extensão .json.");
-      const model = validate(JSON.parse(await file.text()));
+      const model = await files.read(file);
       if (!dialog.current) return;
       draft.current = model;
       source.current!.value = JSON.stringify(model, null, 2);
