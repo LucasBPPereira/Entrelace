@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { fieldTypeLabels, type Data, type Model, type Result, type Position } from "./model";
 import { routeLink, type Box } from "./routing";
 
@@ -26,17 +26,43 @@ export function Diagram(props: Props) {
   const board = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const focusedCard = useRef<number>(-1);
+  const previousCount = useRef(props.model.entities.length);
+  const [zoom, setZoom] = useState(100);
+  const scale = zoom / 100;
   const { model, data, last, animate, selected, onSelect, onMove, preview } = props;
   useLayoutEffect(() => {
     const container = board.current!;
     drawDiagram(container, {model, data, last, animate, selected, onSelect, onMove, preview});
     const cards = Array.from(container.querySelectorAll("button"));
+    const added = previousCount.current + 1 === cards.length;
+    previousCount.current = cards.length;
+    if (preview && added && onMove) {
+      const last = model.entities.at(-1)!;
+      if (!last.position) {
+        const position = findVisiblePosition(viewport.current!, cards, scale);
+        onMove(last.name, position);
+        requestAnimationFrame(() => {
+          container.lastElementChild?.scrollIntoView({block: "nearest", inline: "nearest"});
+        });
+      }
+    }
     cards[focusedCard.current]?.focus({ preventScroll: true });
     return () => {
       focusedCard.current = cards.findIndex(card => card === document.activeElement);
       container.replaceChildren();
     };
-  }, [model, data, last, animate, selected, onSelect, onMove, preview]);
+  }, [model, data, last, animate, selected, onSelect, onMove, preview, scale]);
+
+  function changeZoom(next: number) {
+    const view = viewport.current!;
+    const centerX = (view.scrollLeft + view.clientWidth / 2) / scale;
+    const centerY = (view.scrollTop + view.clientHeight / 2) / scale;
+    setZoom(next);
+    requestAnimationFrame(() => {
+      view.scrollLeft = centerX * next / 100 - view.clientWidth / 2;
+      view.scrollTop = centerY * next / 100 - view.clientHeight / 2;
+    });
+  }
 
   function pan(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || (event.target as Element).closest(".node")) return;
@@ -58,9 +84,16 @@ export function Diagram(props: Props) {
     }, { once: true });
   }
 
-  if (preview) return <div className="viewport preview" ref={viewport} onPointerDown={pan}>
-    <div id="diagram" ref={board} />
-  </div>;
+  if (preview) return <>
+    <div className="viewport preview" ref={viewport} onPointerDown={pan}>
+      <div id="diagram" ref={board} style={{zoom: scale}} />
+    </div>
+    <div className="zoom-controls" role="group" aria-label="Zoom da prévia">
+      <button type="button" aria-label="Diminuir zoom" disabled={zoom <= 25} onClick={() => changeZoom(zoom - 25)}>−</button>
+      <button type="button" title="Restaurar zoom" onClick={() => changeZoom(100)}>{zoom}%</button>
+      <button type="button" aria-label="Aumentar zoom" disabled={zoom >= 200} onClick={() => changeZoom(zoom + 25)}>+</button>
+    </div>
+  </>;
 
   return <section className="panel">
     <div className="panel-head">
@@ -76,6 +109,36 @@ export function Diagram(props: Props) {
       <span>PK · Chave primária</span><span>FK · Chave estrangeira</span><span>1:N · Um para muitos</span>
     </div>
   </section>;
+}
+
+function findVisiblePosition(view: HTMLElement, cards: HTMLButtonElement[], scale: number) {
+  const added = cards.at(-1)!;
+  const occupied = cards.slice(0, -1);
+  const left = view.scrollLeft / scale;
+  const top = view.scrollTop / scale;
+  const right = left + view.clientWidth / scale;
+  const bottom = top + (view.clientHeight - 56) / scale;
+  const gap = 32;
+  const xs = [left + gap, ...occupied.map(card => card.offsetLeft + card.offsetWidth + gap)];
+  const ys = [top + gap, ...occupied.map(card => card.offsetTop + card.offsetHeight + gap)];
+  let nearest = {x: gap, y: Math.ceil(Math.max(...ys))};
+  let distance = Infinity;
+  for (const y of ys.sort((a, b) => a - b)) {
+    for (const x of xs) {
+      const free = occupied.every(card =>
+        x >= card.offsetLeft + card.offsetWidth + gap || x + added.offsetWidth + gap <= card.offsetLeft ||
+        y >= card.offsetTop + card.offsetHeight + gap || y + added.offsetHeight + gap <= card.offsetTop);
+      if (!free) continue;
+      const offset = Math.max(left - x, x + added.offsetWidth - right, 0)
+        + Math.max(top - y, y + added.offsetHeight - bottom, 0);
+      if (offset < distance) {
+        nearest = {x: Math.round(x), y: Math.round(y)};
+        distance = offset;
+        if (!offset) return nearest;
+      }
+    }
+  }
+  return nearest;
 }
 
 function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, onSelect, onMove, preview}: Omit<Props, "onReset">) {
@@ -121,12 +184,11 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
     board.append(node);
     nodes.set(entity.name, { node, ports, tier: Math.floor(slot / columns) });
   });
-  const previewHeight = board.parentElement!.clientHeight;
-  let top = preview ? Math.max(32, (previewHeight - Math.ceil(nodes.size / 2) * 275) / 2) : 32;
+  let top = 32;
   for (let tier = 0; tier <= Math.floor(Math.max(...layout) / columns); tier++) {
     const items = [...nodes.values()].filter(item => item.tier === tier);
     items.forEach((item, index) => {
-      item.node.style.top = `${top + (preview ? index * 108 : 0)}px`;
+      item.node.style.top = `${top + (preview ? index * 48 : 0)}px`;
     });
     top = Math.max(...items.map(item => item.node.offsetTop + item.node.offsetHeight)) + (preview ? 56 : 76);
   }
@@ -217,6 +279,7 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
       const { pointerId, clientX, clientY } = event;
       const startX = node.offsetLeft;
       const startY = node.offsetTop;
+      const scale = Number(board.style.zoom) || 1;
       let moved = false;
       node.setPointerCapture(pointerId);
       const move = (event: PointerEvent) => {
@@ -226,7 +289,7 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
         if (!moved && Math.hypot(dx, dy) < 5) return;
         moved = suppressClick = true;
         node.classList.add("dragging");
-        moveTo(startX + dx, startY + dy);
+        moveTo(startX + dx / scale, startY + dy / scale);
         fitBoard();
         drawLinks(false);
       };

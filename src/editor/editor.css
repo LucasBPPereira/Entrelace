@@ -100,6 +100,15 @@
 .canvas {position:relative;min-height:0;overflow:hidden}
 .canvas,.studio .preview {background-color:#0a101d;background-image:radial-gradient(#2b394e 1px,transparent 1.4px);background-size:20px 20px}
 .studio .preview {height:100%;max-height:none;scrollbar-width:thin}
+.studio .preview {scroll-padding:16px 16px 70px}
+.studio .preview #diagram {margin:0}
+.zoom-controls {
+  position:absolute;right:16px;bottom:16px;display:flex;gap:2px;
+  background:#101826;border:1px solid var(--line);padding:4px;
+  border-radius:10px;box-shadow:0 4px 16px #0005;
+}
+.studio .zoom-controls button {min-width:34px;min-height:32px;padding:4px 8px;font-variant-numeric:tabular-nums}
+.studio .zoom-controls button:not(:nth-child(2)) {font-size:1.1rem;line-height:1}
 .studio .preview #diagram {min-height:100%;display:block}
 .studio .code-line .code-fold {padding:0}
 .studio .preview .node {width:max-content;min-width:116px;max-width:174px;display:block;text-align:left;padding:0;background:#0e1625;border-color:#3c4c63}
