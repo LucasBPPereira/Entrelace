@@ -74,15 +74,10 @@
 .studio .entity-title input {flex:1;font-weight:600}
 .studio .field-grid select {text-overflow:ellipsis;font-size:.77rem}
 .studio option {background:var(--panel)}
-.studio .field-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 12% 12% 12%;align-items:center;min-height:35px;background:#0e1625;border-top:1px solid var(--line);padding:3px 8px;font-size:.79rem}
+.studio .field-grid {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr) 7% 10% 10% 11%;align-items:center;min-height:35px;background:#0e1625;border-top:1px solid var(--line);padding:3px 8px;font-size:.79rem}
 .field-grid > :nth-child(n+4) {justify-self:center}
 .studio .field-head {font-size:.71rem;color:#bccbdd;background:#223045;min-height:29px}
-.studio .primary-field {color:var(--muted)}
-.primary-field span:first-child {display:flex;align-items:center;gap:5px;color:var(--text)}
-.primary-field span:first-child svg {color:#ffcf55}
 .studio input[type=checkbox] {height:16px;width:16px;accent-color:var(--green);margin:0;cursor:pointer}
-.studio .primary-field input {appearance:none;background:var(--green);border-radius:3px;cursor:default;display:grid;place-content:center}
-.primary-field input:before {content:"✓";color:white;font-size:12px}
 .studio .remove {color:#ff7a86}
 .studio .field-grid .ref-detail {grid-column:1/-1;justify-self:start;color:#44caad;font-size:.74rem;padding:0 0 3px 3px;overflow-wrap:anywhere}
 .studio .add-field {width:calc(100% - 20px);margin:9px 10px;padding:6px;background:transparent;border-style:dashed;border-color:#425068}
@@ -111,8 +106,8 @@
 .studio .preview .node[aria-pressed=true] {border-color:var(--green)}
 .preview .node-name {background:#192435;font-weight:650;padding:8px 11px}
 .preview .field {justify-content:flex-start;padding:6px 11px;color:#e2e8f0;font-size:.8rem}
-.preview .field:nth-child(2),.preview .field:nth-child(2) .key {color:#ffd365}
-.preview .field:nth-child(2):before {content:"";height:13px;width:13px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 13a5 5 0 1 0-2-2l-8 8v3h4v-3h3v-3z' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat}
+.preview .field.primary-key,.preview .field.primary-key .key {color:#ffd365}
+.preview .field.primary-key:before {content:"";height:13px;width:13px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13 13a5 5 0 1 0-2-2l-8 8v3h4v-3h3v-3z' fill='none' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center/contain no-repeat}
 .preview .key {color:var(--muted);white-space:normal;overflow-wrap:anywhere}
 .preview #links text {fill:#c1cfe3;stroke:#101927;stroke-width:7px;stroke-linejoin:round;paint-order:stroke;font-size:12px}
 .empty-canvas {position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:8px;padding:18px}

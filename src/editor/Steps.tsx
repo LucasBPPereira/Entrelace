@@ -37,12 +37,12 @@ export function Steps({model, update}: {model: Model; update: Update}) {
           if (item.label === "Inserir em " + item.entity) item.label = "Inserir em " + event.target.value;
           item.entity = event.target.value;
           const target = draft.entities.find(other => other.name === item.entity)!;
-          const keys = new Set(["id", ...target.fields.map(field => field.name)]);
+          const keys = new Set(target.fields.map(field => field.name));
           item.values = Object.fromEntries(Object.entries(item.values).filter(([key]) => keys.has(key)));
         })}>
           {model.entities.map(item => <option key={item.name}>{item.name}</option>)}
         </select></label>
-        {["id", ...entity.fields.map(field => field.name)].map(name =>
+        {entity.fields.map(({name}) =>
           <label key={name}>{name}<input
             ref={input => {
               if (input && input !== document.activeElement) {

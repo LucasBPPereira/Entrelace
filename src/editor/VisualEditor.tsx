@@ -42,7 +42,7 @@ export function VisualEditor({ model, update, error }: Props) {
     const previous = field?.name ?? entity.name;
     input.value = name;
     if (name === previous) return;
-    const taken = field ? name === "id" || entity.fields.some(item => item.name === name)
+    const taken = field ? entity.fields.some(item => item.name === name)
       : model.entities.some(item => item.name === name);
     if (!name || taken) {
       input.value = previous;
@@ -141,23 +141,16 @@ export function VisualEditor({ model, update, error }: Props) {
             }}>Excluir entidade</button>
           </div>}
         </div>
-        <div className="field-grid field-head">
-          <span>Campo</span><span>Tipo</span><span>Referência</span><span title="Obrigatório">Obrig.</span><span>Único</span><span>Ações</span>
-        </div>
-        <div className="field-grid primary-field">
-          <span><Icon name="key" /> id</span><span>Auto</span><span>PK</span>
-          <input type="checkbox" checked disabled aria-label="ID obrigatório" />
-          <input type="checkbox" checked disabled aria-label="ID único" /><Icon name="lock" />
-        </div>
+        {entity.fields.length > 0 && <div className="field-grid field-head">
+          <span>Campo</span><span>Tipo</span><span>Referência</span><span title="Chave primária">PK</span>
+          <span title="Obrigatório">Obrig.</span><span>Único</span><span>Ações</span>
+        </div>}
         {entity.fields.map((field, i) => <div className="field-grid" key={i}>
           <NameInput label="Campo" name={field.name} commit={input => rename(input, index, i)} />
           <select aria-label="Tipo de dado" value={field.type ?? ""} onChange={event => update(draft => {
-            const attribute = draft.entities[index].fields[i];
-            const type = event.target.value as FieldType | "";
-            if (type) attribute.type = type;
-            else delete attribute.type;
+            draft.entities[index].fields[i].type = event.target.value as FieldType;
           })}>
-            <option value="">Auto</option>
+            {!field.type && <option value="" disabled>Escolher</option>}
             {Object.entries(fieldTypeLabels).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
           </select>
           <select aria-label="Referência" value={field.ref ?? ""} onChange={event => update(draft => {
@@ -168,8 +161,14 @@ export function VisualEditor({ model, update, error }: Props) {
             <option value="">Sem referência</option>
             {model.entities.map(item => <option key={item.name} value={item.name}>→ {item.name}</option>)}
           </select>
+          <input type="checkbox" aria-label="Chave primária" checked={Boolean(field.primary)} onChange={event => update(draft => {
+            const fields = draft.entities[index].fields;
+            for (const item of fields) delete item.primary;
+            if (event.target.checked) fields[i].primary = true;
+          })} />
           {(["required","unique"] as const).map(flag => <input key={flag} type="checkbox"
-            aria-label={flag === "required" ? "Obrigatório" : "Único"} checked={Boolean(field[flag])}
+            aria-label={flag === "required" ? "Obrigatório" : "Único"} checked={Boolean(field.primary || field[flag])}
+            disabled={field.primary}
             onChange={event => update(draft => { draft.entities[index].fields[i][flag] = event.target.checked; })} />)}
           <button type="button" aria-label="Excluir campo" className="plain remove" onClick={() => update(draft => {
             const item = draft.entities[index];
@@ -177,13 +176,13 @@ export function VisualEditor({ model, update, error }: Props) {
             if (item.uniqueTogether?.includes(field.name)) delete item.uniqueTogether;
             for (const step of draft.steps) if (step.entity === entity.name) delete step.values[field.name];
           })}><Icon name="trash" /></button>
-          {field.ref && <span className="ref-detail">↳ FK · {field.unique ? "1:1" : "1:N"} para {field.ref}</span>}
+          {field.ref && <span className="ref-detail">↳ FK · {field.unique || field.primary ? "1:1" : "1:N"} para {field.ref}</span>}
         </div>)}
         <button type="button" className="add-field" onClick={event => {
           const card = event.currentTarget.closest("article")!;
           update(draft => {
             const fields = draft.entities[index].fields;
-            fields.push({ name: uniqueName("campo", fields) });
+            fields.push({ name: uniqueName("campo", fields), type: "string" });
           });
           requestAnimationFrame(() => Array.from(card.querySelectorAll<HTMLInputElement>('input[aria-label="Campo"]')).at(-1)?.select());
         }}><Icon name="add" />Adicionar campo</button>

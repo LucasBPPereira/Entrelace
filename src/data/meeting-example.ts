@@ -1,13 +1,14 @@
 import type { Model } from "../model";
 
 export const example: Model = {
+  version: 2,
   name: "Agendamento de reuniões",
   entities: [
-    { name: "Pessoa", fields: [{ name: "nome", required: true }] },
-    { name: "Anfitrião", fields: [{ name: "pessoa_id", ref: "Pessoa", required: true, unique: true }] },
-    { name: "Reunião", fields: [{ name: "titulo", required: true }, { name: "anfitriao_id", ref: "Anfitrião", required: true }, { name: "local_id", ref: "Local", required: true }] },
-    { name: "Local", fields: [{ name: "nome", required: true }] },
-    { name: "Convidado", fields: [{ name: "pessoa_id", ref: "Pessoa", required: true }, { name: "reuniao_id", ref: "Reunião", required: true }], uniqueTogether: ["pessoa_id", "reuniao_id"] }
+    { name: "Pessoa", fields: [{ name: "id", type: "integer", primary: true }, { name: "nome", type: "string", required: true }] },
+    { name: "Anfitrião", fields: [{ name: "id", type: "integer", primary: true }, { name: "pessoa_id", type: "integer", ref: "Pessoa", required: true, unique: true }] },
+    { name: "Reunião", fields: [{ name: "id", type: "integer", primary: true }, { name: "titulo", type: "string", required: true }, { name: "anfitriao_id", type: "integer", ref: "Anfitrião", required: true }, { name: "local_id", type: "integer", ref: "Local", required: true }] },
+    { name: "Local", fields: [{ name: "id", type: "integer", primary: true }, { name: "nome", type: "string", required: true }] },
+    { name: "Convidado", fields: [{ name: "id", type: "integer", primary: true }, { name: "pessoa_id", type: "integer", ref: "Pessoa", required: true }, { name: "reuniao_id", type: "integer", ref: "Reunião", required: true }], uniqueTogether: ["pessoa_id", "reuniao_id"] }
   ],
   steps: [
     { label: "Cadastrar Ana como pessoa", entity: "Pessoa", values: { id: 1, nome: "Ana" } },

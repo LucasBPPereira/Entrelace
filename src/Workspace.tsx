@@ -12,7 +12,7 @@ type Props = {
 
 function Records({ model, selected, rows }: { model: Model; selected: string; rows: Row[] }) {
   const entity = model.entities.find(item => item.name === selected)!;
-  const columns = ["id", ...entity.fields.map(field => field.name)];
+  const columns = entity.fields.map(field => field.name);
   return <section className="panel records" id="records">
     <div className="panel-head"><div>
       <h2 id="record-title">Registros · {selected}</h2>
@@ -22,11 +22,11 @@ function Records({ model, selected, rows }: { model: Model; selected: string; ro
       {model.entities.flatMap(source => source.fields.filter(field =>
         field.ref && (source.name === selected || field.ref === selected)
       ).map(field => <div key={JSON.stringify([source.name, field.name])}>
-        {field.ref}.id → {source.name}.{field.name} · {field.unique ? "1:1" : "1:N"} · referência {field.required ? "obrigatória" : "opcional"}
+        {field.ref}.{model.entities.find(item => item.name === field.ref)?.fields.find(item => item.primary)?.name} → {source.name}.{field.name} · {field.unique || field.primary ? "1:1" : "1:N"} · referência {field.required || field.primary ? "obrigatória" : "opcional"}
       </div>))}
     </div>
     <div id="rows">
-      {!rows.length ? <p>Nenhum registro nesta etapa.</p> :
+      {!rows.length ? <p>Nenhum registro nesta etapa.</p> : !columns.length ? <p>Esta entidade não tem atributos.</p> :
         <table>
           <thead><tr>{columns.map(name => <th key={name} scope="col">{name}</th>)}</tr></thead>
           <tbody>{rows.map((row, index) => <tr key={index}>
@@ -111,7 +111,7 @@ export function Workspace({ initialModel, repository, files }: Props) {
   if (last) {
     status = last.error
       ? `Bloqueada: ${last.error} Nenhum registro foi criado.`
-      : `Registro ${last.id} inserido em ${last.entity}.${complete ? " Simulação concluída." : ""}`;
+      : `Registro${last.key === null ? "" : " " + last.key} inserido em ${last.entity}.${complete ? " Simulação concluída." : ""}`;
   }
 
   return <>

@@ -17,12 +17,12 @@ type Props = {
 };
 
 const noRecords: Data = new Map();
-const blank: Model = { name: "Novo diagrama", entities: [], steps: [] };
+const blank: Model = { version: 2, name: "Novo diagrama", entities: [], steps: [] };
 
 function parseDraft(text: string): Model {
   const value = JSON.parse(text);
   if (typeof value?.name === "string" && Array.isArray(value.entities) && !value.entities.length &&
-      Array.isArray(value.steps) && !value.steps.length) return value;
+      Array.isArray(value.steps) && !value.steps.length) return { ...value, version: 2 };
   return validate(value);
 }
 

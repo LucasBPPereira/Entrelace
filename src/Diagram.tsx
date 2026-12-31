@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { fieldTypeLabels, type Data, type Field, type Model, type Result, type Position } from "./model";
+import { fieldTypeLabels, type Data, type Model, type Result, type Position } from "./model";
 import { routeLink, type Box } from "./routing";
 
 type Props = {
@@ -104,14 +104,14 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
     if (affected) heading.append(make("span", last.error ? "Bloqueada" : "Inserido", "node-status"));
     node.append(heading);
     const ports = new Map<string, HTMLElement>();
-    const fields: Field[] = [{ name: "id" }, ...entity.fields];
-    for (const field of fields) {
+    for (const field of entity.fields) {
       const line = make("span", field.name, "field");
       if (affected && field.name === last.errorField) line.classList.add("field-error");
-      if (field.name === "id" || field.ref) {
-        const label = field.name === "id" ? "PK" : preview ? "FK → " + field.ref : "FK";
-        line.append(make("span", preview ? "(" + label + ")" : label, "key"));
+      if (field.primary) {
+        line.classList.add("primary-key");
+        line.append(make("span", preview ? "(PK)" : "PK", "key"));
       }
+      if (field.ref) line.append(make("span", preview ? "(FK → " + field.ref + ")" : "FK", "key"));
       if (preview && field.type) line.append(make("span", fieldTypeLabels[field.type], "key"));
       node.append(line);
       ports.set(field.name, line);
@@ -152,7 +152,9 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
           return { box, y: box.top + port.offsetTop + port.offsetHeight / 2 };
         };
         const sourcePort = endpoint(from, boxes.get(entity.name)!, field.name);
-        const targetPort = endpoint(to, boxes.get(field.ref!)!, "id");
+        const targetKey = model.entities.find(item => item.name === field.ref)?.fields.find(item => item.primary);
+        if (!to || !targetKey) continue;
+        const targetPort = endpoint(to, boxes.get(field.ref!)!, targetKey.name);
         const points = routeLink(obstacles, sourcePort, targetPort) ?? routeLink(obstacles, sourcePort, targetPort, 2);
         if (!points) continue;
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -168,7 +170,7 @@ function drawDiagram(board: HTMLElement, {model, data, last, animate, selected, 
           badge.setAttribute("y", String(middle.y));
           badge.setAttribute("text-anchor", "middle");
           badge.setAttribute("dominant-baseline", "central");
-          badge.textContent = field.unique ? "1:1" : "1:N";
+          badge.textContent = field.unique || field.primary ? "1:1" : "1:N";
           svg.append(badge);
         }
         if (state && motion) {
