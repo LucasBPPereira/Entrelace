@@ -31,8 +31,28 @@
   margin:0;padding:0;max-width:none;min-height:0;
 }
 .studio form {display:grid;grid-template-rows:minmax(0,1fr) auto;background:#101725;border-right:1px solid var(--line);min-height:0;min-width:0}
-.studio-scroll {overflow:auto;padding:20px;scrollbar-width:thin;scrollbar-color:#34435b transparent}
-.studio fieldset {padding:0;border:none;margin:0;min-width:0}
+.studio-body {
+  --inset: 20px;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  padding:var(--inset) var(--inset) 0;
+  min-height:0;
+}
+.studio fieldset {padding:0;border:none;margin:0;min-width:0;min-height:0;flex:1}
+.studio #visual-editor:not([hidden]) {display:flex;flex-direction:column;height:100%}
+.studio #json-editor {height:100%;overflow:auto}
+.entity-scroll {
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  margin-inline:calc(-1 * var(--inset));
+  padding:0 var(--inset) 16px;
+  border-top:1px solid var(--line);
+  scrollbar-width:thin;
+  scrollbar-color:#34435b transparent;
+  scroll-padding:14px;
+}
 .studio h1 {font-size:1.2rem;letter-spacing:-.02em;margin:0;font-weight:600}
 .studio h2 {font-size:1rem;font-weight:550}
 .studio p {font-size:.82rem}
@@ -58,8 +78,8 @@
 .search-row {margin:14px 0;font-size:.8rem}
 .search-row label {flex:1;min-width:0}
 .studio .search-row input {padding-left:32px;background:transparent}
-.studio .search-row select {width:auto;max-width:35%;padding:8px;background:#192435;font-size:.76rem}
-.studio .outline-add {color:#43d8b7;background:none;border-color:var(--green)}
+.studio .search-row select {width:25%;padding:8px 4px;background:#192435;font-size:.76rem}
+.studio .outline-add {color:#43d8b7;background:none;border-color:var(--green);width:36px;height:36px;padding:0}
 .studio small {font-size:.73rem;border:1px solid var(--line);border-radius:20px;padding:2px 7px;font-weight:400;color:#b4c4d8;background:#142031}
 .studio h2 small {margin-left:4px}
 .entity-list {margin-top:14px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
@@ -89,7 +109,7 @@
 .step-controls strong {margin-right:auto}
 .studio .step-controls button {font-size:.76rem;padding:5px}
 .step-editor label {font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
-.studio .import-button {margin-top:10px;font-weight:500}
+.studio .import-button {position:absolute;top:var(--inset);right:calc(var(--inset) + 38px);padding:5px;background:transparent;color:var(--muted)}
 .studio footer {border-top:1px solid var(--line);padding:15px;background:#101826}
 .studio-actions span {flex:1;display:flex;gap:9px;color:var(--muted);font-size:.75rem;line-height:1.3}
 .studio-actions span:before {content:"";flex:none;align-self:center;width:9px;height:9px;border-radius:50%;background:var(--green)}
@@ -134,7 +154,10 @@
   .studio header {flex-wrap:wrap}
   .breadcrumbs strong {max-width:none}
   .studio .header-actions {flex-wrap:wrap;flex-shrink:1}
-  .studio-scroll {padding:12px}
+  .studio-body {--inset:12px}
+  .studio-body > p {display:none}
+  .studio .mode-tabs,.studio .search-row {margin:8px 0}
+  .studio .search-row {gap:5px}
   .studio footer {padding:10px}
   .studio-actions {gap:5px}
   .studio-actions button {font-size:.76rem;padding:7px}
@@ -146,4 +169,15 @@
 @media(max-width:370px) {
   .studio .field-head {font-size:.59rem}
   .studio-actions span {font-size:.65rem}
+}
+@media(max-height:680px) {
+  .studio-body {--inset:8px}
+  .studio-body > p {display:none}
+  .studio .mode-tabs,.studio .search-row {margin:5px 0}
+  .studio-layout {min-height:370px}
+  .studio {overflow:auto}
+}
+@media(max-width:760px) {
+  .studio-layout {min-height:calc(350px + 32dvh)}
+  .studio {overflow:auto}
 }

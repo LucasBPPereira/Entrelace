@@ -170,7 +170,7 @@ export function Editor({ modelId, fallback, store, repository, files }: Props) {
             event.target.blur();
           }
         }}>
-        <div className="studio-scroll">
+        <div className="studio-body">
           <div className="section-head"><h1>{title}</h1>
             <button type="button" className="plain" aria-label="Fechar editor" disabled={saving} onClick={leave}><Icon name="close" /></button>
           </div>
@@ -204,9 +204,9 @@ export function Editor({ modelId, fallback, store, repository, files }: Props) {
                 </div>
               </div>
             </div>
-            <label className="import-button">
-              <Icon name="clip" />Anexar modelo (.json)
-              <input id="import" type="file" accept=".json,application/json" onChange={async event => {
+            <label className="import-button" title="Anexar modelo (.json)">
+              <Icon name="clip" />
+              <input id="import" aria-label="Anexar modelo (.json)" type="file" accept=".json,application/json" onChange={async event => {
                 const file = event.target.files?.[0];
                 event.target.value = "";
                 if (!file) return;

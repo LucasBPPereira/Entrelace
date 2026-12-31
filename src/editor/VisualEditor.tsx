@@ -93,23 +93,26 @@ export function VisualEditor({ model, update, error }: Props) {
         <Icon name="pencil" /></span>
     </label>
     <div className="search-row">
+      <small title="Entidades visíveis" aria-label={visible.length + " entidades visíveis"}>{visible.length}</small>
       <label><Icon name="search" /><input aria-label="Buscar entidade ou campo" placeholder="Buscar entidade ou campo..."
         value={search} onChange={event => setSearch(event.target.value)} /></label>
       <select aria-label="Filtrar entidades" value={filter} onChange={event => setFilter(event.target.value)}>
-        <option value="all">Todos ({model.entities.length})</option>
+        <option value="all">Todos</option>
         <option value="with">Com referência</option>
         <option value="without">Sem referência</option>
       </select>
-    </div>
-    <div className="section-head">
-      <h2>Entidades <small>{visible.length}</small></h2>
-      <button type="button" className="outline-add" onClick={() => {
+      <button type="button" className="outline-add" title="Adicionar entidade" aria-label="Adicionar entidade" onClick={() => {
         setSearch("");
         setFilter("all");
         update(draft => draft.entities.push({name: uniqueName("Entidade", draft.entities), fields: []}));
-        requestAnimationFrame(() => document.querySelector<HTMLInputElement>(".entity-list article:last-child .entity-title input")?.select());
-      }}><Icon name="add" />Adicionar entidade</button>
+        requestAnimationFrame(() => {
+          const card = document.querySelector<HTMLElement>(".entity-list article:last-child");
+          card?.scrollIntoView({block: "nearest"});
+          card?.querySelector<HTMLInputElement>(".entity-title input")?.select();
+        });
+      }}><Icon name="add" /></button>
     </div>
+    <div className="entity-scroll" role="region" aria-label="Entidades e etapas">
     <div className="entity-list">
       {!visible.length && <p>{model.entities.length ? "Nenhum resultado para este filtro." : "Adicione uma entidade ou anexe um modelo JSON."}</p>}
       {visible.map(({entity, index, count}) => <article key={index} data-entity={entity.name}
@@ -189,5 +192,6 @@ export function VisualEditor({ model, update, error }: Props) {
       </article>)}
     </div>
     <Steps model={model} update={update} />
+    </div>
   </>;
 }
