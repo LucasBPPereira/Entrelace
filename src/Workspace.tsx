@@ -39,6 +39,9 @@ function Records({ model, selected, rows }: { model: Model; selected: string; ro
 
 export function Workspace({ initialModel, repository, files }: Props) {
   const [model, setModel] = useState(initialModel);
+  const [modelId, setModelId] = useState("original");
+  const [models, setModels] = useState<{id: string; name: string}[]>([]);
+  const [switching, setSwitching] = useState(false);
   const [cursor, setCursor] = useState(0);
   const [selected, setSelected] = useState(initialModel.entities[0].name);
   const [loading, setLoading] = useState(true);
@@ -52,10 +55,13 @@ export function Workspace({ initialModel, repository, files }: Props) {
 
   useEffect(() => {
     let active = true;
-    repository.load().then(restored => {
-      if (!active || !restored) return;
-      setModel(restored);
-      setSelected(restored.entities[0].name);
+    Promise.all([repository.load(), repository.list()]).then(([restored, list]) => {
+      if (!active) return;
+      setModels(list);
+      if (!restored) return;
+      setModelId(restored.id);
+      setModel(restored.model);
+      setSelected(restored.model.entities[0].name);
     }).catch(() => {
       if (active) setWarning("Não foi possível recuperar o modelo salvo.");
     }).finally(() => {
@@ -83,10 +89,31 @@ export function Workspace({ initialModel, repository, files }: Props) {
     setAnimate(false);
     // Gravações assíncronas devem terminar na mesma ordem das edições.
     writes.current = writes.current
-      .then(() => repository.save(next))
+      .then(() => repository.save(next, modelId))
       .then(() => setWarning(""))
       .catch(() => setWarning("Não foi possível salvar o modelo."));
-  }, [repository]);
+  }, [repository, modelId]);
+
+  async function switchModel(id: string) {
+    setSwitching(true);
+    try {
+      await writes.current;
+      const entry = await repository.load(id);
+      if (!entry && id !== "original") throw Error("Modelo indisponível");
+      await repository.select(id);
+      const next = entry?.model ?? initialModel;
+      setModelId(id);
+      setModel(next);
+      setCursor(0);
+      setAnimate(false);
+      setSelected(next.entities[0].name);
+      setWarning("");
+    } catch {
+      setWarning("Não foi possível abrir o diagrama.");
+    } finally {
+      setSwitching(false);
+    }
+  }
 
   const move = useCallback((name: string, position: Position) => {
     save({ ...model, entities: model.entities.map(entity =>
@@ -125,12 +152,19 @@ export function Workspace({ initialModel, repository, files }: Props) {
     </header>
     <main>
       <section className="intro">
-        <p className="eyebrow">MODELO ATUAL</p>
+        <label className="model-picker">Meus diagramas
+          <select value={modelId} disabled={switching} onChange={event => void switchModel(event.target.value)}>
+            {!models.some(item => item.id === "original") && <option value="original">{initialModel.name} (exemplo)</option>}
+            {models.map(item => <option key={item.id} value={item.id}>
+              {item.name}{models.some(other => other.id !== item.id && other.name === item.name) ? " · " + item.id.slice(0, 6) : ""}
+            </option>)}
+          </select>
+        </label>
         <h1 id="title">{model.name}</h1>
         <p>Visualize as relações e acompanhe o que muda em cada etapa.</p>
       </section>
       <div className="layout">
-        <Diagram model={model} data={data} last={last} animate={animate} selected={selected}
+        <Diagram key={modelId} model={model} data={data} last={last} animate={animate} selected={selected}
           onSelect={select} onMove={move} onReset={() => {
             const next = structuredClone(model);
             for (const entity of next.entities) delete entity.position;

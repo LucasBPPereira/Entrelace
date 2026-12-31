@@ -9,7 +9,7 @@ import { VisualEditor, type Update } from "./VisualEditor";
 import { Icon } from "./Icon";
 
 type Props = {
-  editing: boolean;
+  modelId?: string;
   fallback: Model;
   store: DraftStore;
   repository: ModelRepository;
@@ -30,7 +30,9 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
-export function Editor({ editing, fallback, store, repository, files }: Props) {
+export function Editor({ modelId, fallback, store, repository, files }: Props) {
+  const editing = modelId !== undefined;
+  const savedId = useRef(modelId);
   const router = useRouter();
   const [model, setModel] = useState(blank);
   const current = useRef(model);
@@ -87,7 +89,7 @@ export function Editor({ editing, fallback, store, repository, files }: Props) {
         }
         setStatus("Rascunho recuperado");
       } else {
-        const initial = editing ? (await repository.load()) ?? fallback : blank;
+        const initial = editing ? fallback : blank;
         if (!active) return;
         replace(initial);
         setStatus("Salvamento automático nesta aba");
@@ -125,7 +127,8 @@ export function Editor({ editing, fallback, store, repository, files }: Props) {
     try {
       const next = readModel();
       setSaving(true);
-      await repository.save(next);
+      savedId.current = await repository.save(next, savedId.current);
+      await repository.select(savedId.current);
       leave();
     } catch (failure) {
       setSaving(false);

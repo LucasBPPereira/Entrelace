@@ -1,8 +1,9 @@
 import { validate } from "../model";
 import type { DraftStore, ModelFiles, ModelRepository } from "../ports";
 
-export function sessionDraft(mode: "novo" | "editar"): DraftStore {
-  const key = "entrelace-draft-" + mode;
+export function sessionDraft(mode: "novo" | "editar", id?: string): DraftStore {
+  const suffix = id && id !== "original" ? ":" + id : "";
+  const key = "entrelace-draft-" + mode + suffix;
   return {
     read: () => sessionStorage.getItem(key),
     write: text => sessionStorage.setItem(key, text),
@@ -10,15 +11,37 @@ export function sessionDraft(mode: "novo" | "editar"): DraftStore {
   };
 }
 
-const storageKey = "entrelace-model-v1";
+const activeKey = "entrelace-active";
+const prefix = "entrelace-diagram:";
+const legacyKey = "entrelace-model-v1";
+
+function modelKey(id: string) {
+  return id === "original" ? legacyKey : prefix + id;
+}
 
 export const localRepository: ModelRepository = {
-  async load() {
-    const saved = localStorage.getItem(storageKey);
-    return saved === null ? null : validate(JSON.parse(saved));
+  async load(id = localStorage.getItem(activeKey) ?? "original") {
+    const saved = localStorage.getItem(modelKey(id));
+    return saved === null ? null : { id, model: validate(JSON.parse(saved)) };
   },
-  async save(model) {
-    localStorage.setItem(storageKey, JSON.stringify(model));
+  async list() {
+    const models = [];
+    for (const key of Object.keys(localStorage)) {
+      if (key !== legacyKey && !key.startsWith(prefix)) continue;
+      const id = key === legacyKey ? "original" : key.slice(prefix.length);
+      try {
+        const model = validate(JSON.parse(localStorage.getItem(key)!));
+        models.push({id, name: model.name});
+      } catch { /* Um arquivo inválido não deve esconder os demais. */ }
+    }
+    return models.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+  },
+  async select(id) {
+    localStorage.setItem(activeKey, id);
+  },
+  async save(model, id = crypto.randomUUID()) {
+    localStorage.setItem(modelKey(id), JSON.stringify(model));
+    return id;
   },
 };
 

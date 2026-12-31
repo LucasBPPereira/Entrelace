@@ -7,8 +7,10 @@ export interface DraftStore {
 }
 
 export interface ModelRepository {
-  load(): Promise<Model | null>;
-  save(model: Model): Promise<void>;
+  load(id?: string): Promise<{ id: string; model: Model } | null>;
+  list(): Promise<{ id: string; name: string }[]>;
+  select(id: string): Promise<void>;
+  save(model: Model, id?: string): Promise<string>;
 }
 
 export interface ModelFiles {
